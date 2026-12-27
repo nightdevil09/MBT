@@ -1,0 +1,5 @@
+// Browser-safe Supabase configuration. Use the publishable/anon key only; never use service_role.
+window.BP_CONFIG = {
+  SUPABASE_URL: "https://YOUR-PROJECT.supabase.co",
+  SUPABASE_ANON_KEY: "YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY"
+};
