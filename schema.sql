@@ -12,6 +12,9 @@ create table if not exists public.bp_readings (
 );
 create index if not exists bp_readings_user_measured_idx on public.bp_readings (user_id, measured_at desc);
 alter table public.bp_readings enable row level security;
+-- Table privileges are separate from RLS policies; authenticated users need these grants.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on table public.bp_readings to authenticated;
 drop policy if exists "Users can view their own BP readings" on public.bp_readings;
 create policy "Users can view their own BP readings" on public.bp_readings for select to authenticated using ((select auth.uid()) = user_id);
 drop policy if exists "Users can insert their own BP readings" on public.bp_readings;
