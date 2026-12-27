@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1728">
+  <meta name="description" content="Private personal blood pressure tracker">
+  <title>BP Tracker</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./"><span class="brand-mark">♥</span><span>BP<span class="brand-light">Tracker</span></span></a>
+      <div class="top-actions">
+        <span id="sync-status" class="sync-status"><i></i> Not connected</span>
+        <button id="logout-btn" class="button button-quiet hidden">Sign out</button>
+      </div>
+    </header>
+    <main>
+      <section id="setup-notice" class="notice hidden"><strong>Setup needed</strong><p>Add your Supabase Project URL and publishable (anon) key to <code>config.js</code>, then reload.</p></section>
+      <section id="auth-panel" class="auth-layout hidden">
+        <div class="auth-intro"><span class="eyebrow">YOUR PERSONAL HEALTH LOG</span><h1>Know your numbers.<br><em>See the trend.</em></h1><p>A simple, private place to record blood pressure, review patterns and export your history.</p><div class="privacy-note"><span>🔒</span><span>Your readings are stored in your own Supabase project and protected by per-user database rules.</span></div></div>
+        <div class="panel auth-card"><div class="tabs"><button class="tab active" data-auth-mode="login">Sign in</button><button class="tab" data-auth-mode="signup">Create account</button></div><form id="auth-form"><label>Email address<input id="auth-email" type="email" autocomplete="email" required placeholder="you@example.com"></label><label>Password<input id="auth-password" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters"></label><button id="auth-submit" class="button button-primary full" type="submit">Sign in</button><p id="auth-message" class="form-message" aria-live="polite"></p></form><p class="fine-print">Use a strong, unique password. If email confirmation is enabled, confirm your address before signing in.</p></div>
+      </section>
+      <section id="dashboard" class="hidden">
+        <div class="welcome-row"><div><span class="eyebrow">PERSONAL HEALTH DASHBOARD</span><h1>Your blood pressure</h1><p class="subhead">Track readings over time. One entry at a time.</p></div><div class="date-chip" id="today-label"></div></div>
+        <section class="today-panel panel"><div class="today-panel-head"><div><span class="eyebrow">TODAY</span><h2 id="today-date-heading">Today's record</h2></div><div class="today-count"><strong id="today-count">0</strong><span>readings today</span></div></div><div id="today-records" class="today-records"><p class="today-empty">No BP readings recorded today. Add your first reading below.</p></div></section>
+        <section class="metric-grid"><article class="metric-card metric-sys"><div class="metric-top"><span>Latest systolic</span><span class="metric-icon">↗</span></div><div class="metric-value"><span id="latest-sys">—</span><small>mmHg</small></div><div class="metric-foot" id="latest-date">No readings yet</div></article><article class="metric-card metric-dia"><div class="metric-top"><span>Latest diastolic</span><span class="metric-icon">↘</span></div><div class="metric-value"><span id="latest-dia">—</span><small>mmHg</small></div><div class="metric-foot">Latest recorded value</div></article><article class="metric-card metric-pulse"><div class="metric-top"><span>Latest pulse</span><span class="metric-icon">♥</span></div><div class="metric-value"><span id="latest-pulse">—</span><small>bpm</small></div><div class="metric-foot">Beats per minute</div></article><article class="metric-card metric-average"><div class="metric-top"><span>30-day average</span><span class="metric-icon">∿</span></div><div class="metric-value average-value"><span id="average-bp">— / —</span></div><div class="metric-foot">Systolic / diastolic · mmHg</div></article></section>
+        <section class="content-grid">
+          <article class="panel entry-panel"><div class="panel-heading"><div><span class="eyebrow">NEW MEASUREMENT</span><h2>Add a reading</h2></div><span class="plus-mark">＋</span></div><form id="reading-form" class="reading-form"><div class="field-row"><label>Systolic <span>(mmHg)</span><input id="systolic" type="number" min="50" max="300" required placeholder="120"></label><label>Diastolic <span>(mmHg)</span><input id="diastolic" type="number" min="30" max="200" required placeholder="80"></label></div><div class="field-row"><label>Pulse <span>(bpm)</span><input id="pulse" type="number" min="25" max="250" placeholder="72"></label><label>When measured<input id="measured-at" type="datetime-local" required></label></div><label>Context / notes <span class="optional">(optional)</span><input id="notes" type="text" maxlength="500" placeholder="e.g. rested 5 minutes, before medication"></label><p class="hint">For a consistent log, sit quietly for 5 minutes and take readings using the same arm and position.</p><button class="button button-primary full" type="submit">Save reading <span>→</span></button><p id="entry-message" class="form-message" aria-live="polite"></p></form></article>
+          <article class="panel trend-panel"><div class="panel-heading"><div><span class="eyebrow">YOUR HISTORY</span><h2>Blood pressure trend</h2></div><select id="range-filter" aria-label="Chart date range"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option><option value="all">All time</option></select></div><div class="chart-wrap main-chart"><canvas id="trend-chart"></canvas></div><div class="chart-legend"><span><i class="legend-dot sys-dot"></i>Systolic</span><span><i class="legend-dot dia-dot"></i>Diastolic</span></div></article>
+        </section>
+        <section class="chart-grid"><article class="panel chart-card"><div class="panel-heading"><div><span class="eyebrow">DAILY COMPARISON</span><h3>SYS vs DIA</h3></div></div><div class="chart-wrap"><canvas id="bar-chart"></canvas></div></article><article class="panel chart-card"><div class="panel-heading"><div><span class="eyebrow">HEART RATE</span><h3>Pulse trend</h3></div></div><div class="chart-wrap"><canvas id="pulse-chart"></canvas></div></article><article class="panel chart-card"><div class="panel-heading"><div><span class="eyebrow">READING PATTERN</span><h3>SYS / DIA relationship</h3></div></div><div class="chart-wrap"><canvas id="scatter-chart"></canvas></div></article><article class="panel chart-card"><div class="panel-heading"><div><span class="eyebrow">OVERVIEW</span><h3>Systolic range mix</h3></div></div><div class="chart-wrap"><canvas id="category-chart"></canvas></div><p class="chart-footnote">Educational grouping only; not a diagnosis.</p></article></section>
+        <section class="panel history-panel"><div class="panel-heading history-heading"><div><span class="eyebrow">RECORDS</span><h2>Reading history</h2><p class="subhead">Newest first · your account only</p></div><div class="history-actions"><button id="export-btn" class="button button-outline">↓ Export CSV</button><label class="button button-outline import-button">↑ Import CSV<input id="import-file" type="file" accept=".csv,text/csv" hidden></label></div></div><div class="table-scroll"><table><thead><tr><th>Date &amp; time</th><th>SYS</th><th>DIA</th><th>Pulse</th><th>Notes</th><th></th></tr></thead><tbody id="history-body"><tr><td colspan="6" class="empty-cell">No readings yet. Add your first measurement above.</td></tr></tbody></table></div><p id="history-message" class="form-message"></p></section>
+        <footer class="app-footer"><span>BP Tracker · Private health log</span><span id="last-sync">Not synced yet</span></footer>
+      </section>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="./config.js"></script><script src="./app.js"></script>
+</body>
+</html>
